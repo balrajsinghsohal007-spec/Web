@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% from 'card.html' import card %}
+{% block mc %}app{% endblock %}{% block side %}{% include "nav.html" %}{% endblock %}
+{% block body %}<div class="watch"><div><video id="player" src="{{v.src}}" controls autoplay playsinline></video><h2>{{v.title}}</h2>
+<div class="box"><b>{{v.n}} views • {{ago(v.created)}}{% if v.cname %}, {{v.cname}}{% endif %}</b>
+{{s.default_desc if v.use_default else v.descr}}</div></div>
+<div class="more">{% for m in more %}{{card(m)}}{% endfor %}</div></div>{% endblock %}
