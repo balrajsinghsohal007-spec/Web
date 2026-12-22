@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% from 'card.html' import card %}
+{% block search %}<input type="search" placeholder="खोजें" aria-label="Search" oninput="for(const c of document.querySelectorAll('.card'))c.style.display=c.dataset.title.toLowerCase().includes(this.value.toLowerCase())?'':'none'">{% endblock %}
+{% block mc %}app{% endblock %}
+{% block side %}{% include "nav.html" %}{% endblock %}
+{% block body %}
+{% if tab=='reels' %}<div class="feed">{% for v in vids %}<article class="short card" data-title="{{v.title}}"><video src="{{v.src}}" {% if thumb(v.src) %}poster="{{thumb(v.src)}}"{% endif %} data-id="{{v.id}}" loop playsinline controls preload="metadata"></video><div><b>{{v.title}}</b><br>{{v.n}} views • {{ago(v.created)}}<br>{{(s.default_desc if v.use_default else v.descr)|truncate(90)}}</div></article>{% else %}<p>अभी कोई Short नहीं है।</p>{% endfor %}</div>
+<script>const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){v.play().catch(()=>{});if(!v.seen){v.seen=1;fetch('/view?id='+v.dataset.id,{method:'POST'})}}else v.pause()}),{threshold:.7});document.querySelectorAll('.feed video').forEach(v=>io.observe(v))</script>
+{% else %}
+<nav class="chips"><a class="{{'on' if tab=='all' and not cat}}" href="/?tab=all">Latest</a><a class="{{'on' if tab=='trending' and not cat}}" href="/?tab=trending">Trending</a>{% for c in cats %}<a class="{{'on' if cat==c.id}}" href="?tab={{tab}}&cat={{c.id}}">{{c.name}}</a>{% endfor %}</nav>
+<div class="grid">{% for v in vids %}{{card(v)}}{% else %}<p>यहाँ अभी कोई वीडियो नहीं है।</p>{% endfor %}</div>{% endif %}{% endblock %}
