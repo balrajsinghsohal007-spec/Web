@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block body %}<h2>Access key डालें</h2><form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><input name="key" required autocomplete="off" placeholder="आपकी key"><button>अंदर जाएँ</button></form>{% endblock %}
