@@ -1,0 +1,33 @@
+{% extends 'base.html' %}{% block body %}
+{% set tok %}<input type="hidden" name="csrf" value="{{session.csrf}}">{% endset %}
+{% macro meta(n='',v=None) %}<select name="mode{{n}}"><option value="default">Automatic description</option><option value="manual" {{'selected' if v and not v.use_default}}>Manual description</option></select>
+<textarea name="descr{{n}}" placeholder="Manual description">{{v.descr if v}}</textarea>
+<select name="cat{{n}}"><option value="">कोई category नहीं</option>{% for c in cats %}<option value="{{c.id}}" {{'selected' if v and v.cat==c.id}}>{{c.name}}</option>{% endfor %}</select>
+<label><input type="checkbox" name="featured{{n}}" {{'checked' if v and v.featured}}> Featured</label>{% endmacro %}
+{% if login %}<form method="post">{{tok}}<input type="password" name="password" placeholder="Password"><input type="password" name="key" placeholder="Owner key (सिर्फ़ Owner)"><button>Login</button></form>
+{% else %}<a href="/">Website देखें</a> {% if session.role=='owner' and not session.kid %} | <a href="/admin/keys">🔑 Access Keys</a>{% endif %}
+{% if session.role=='owner' and not session.kid %}<section><h2>Telegram account</h2>
+{% if tg_name %}<p>✅ जुड़ा है: <b>{{tg_name}}</b></p><form method="post" action="/admin/tglogout">{{tok}}<button>Logout</button></form>
+{% else %}<form method="post" action="/admin/tgcode">{{tok}}<input type="tel" name="phone" placeholder="+91XXXXXXXXXX" required><button>OTP भेजें</button></form>
+{% if tg.phone %}<form method="post" action="/admin/tgsign">{{tok}}{% if tg.need_password %}<input type="password" name="password" placeholder="2-step password" required>{% else %}<input name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="OTP" required>{% endif %}<button>Login</button></form>{% endif %}{% endif %}</section>
+{% endif %}
+{% if session.role=='owner' %}<section><h2>Telegram से import</h2>
+<form method="post" action="/admin/connect">{{tok}}<input name="channel" value="{{s.channel}}" placeholder="https://t.me/channelname" required><button>Channel जोड़ें</button></form>
+<form method="post" action="/admin/fetch">{{tok}}कितने वीडियो? <input type="number" name="count" value="10" min="1" max="50"><button>Import New Videos</button></form>
+{% if found %}<form method="post" action="/admin/import">{{tok}}{% for v in found %}<section><label><input type="checkbox" name="pick" value="{{v.id}}"> चुनें ({{v.sec}} sec, {{v.mb}} MB)</label><input name="title{{v.id}}" value="{{v.title}}">{{meta(v.id|string)}}</section>{% endfor %}<button>चुने हुए publish करें</button></form>{% endif %}</section>
+{% endif %}
+<section><h2>Manually video जोड़ें</h2><form method="post" action="/admin/add" enctype="multipart/form-data">{{tok}}<input name="title" placeholder="Title" required>
+<input type="file" name="file" accept="video/*" onchange="dur(URL.createObjectURL(this.files[0]))"><input type="url" name="url" placeholder="या direct .mp4 link" onchange="dur(this.value)">
+<input type="hidden" name="duration">{{meta()}}<button>Publish</button></form></section>
+<section><h2>User uploads: approval बाकी</h2>{% for v in vids if not v.approved %}<form method="post" action="/admin/approve">{{tok}}<input type="hidden" name="id" value="{{v.id}}"><b>{{v.title}}</b><br>{{v.descr}}<br><video src="{{v.src}}" controls preload="metadata" style="max-width:280px"></video><br><button>Approve</button><button formaction="/admin/delete">Reject</button></form>{% else %}<p>कुछ बाकी नहीं।</p>{% endfor %}</section>
+<section><h2>वीडियो</h2>{% for v in vids if v.approved %}<details><summary>{{v.title}}</summary><form method="post" action="/admin/edit">{{tok}}<input type="hidden" name="id" value="{{v.id}}"><input name="title" value="{{v.title}}">{{meta('',v)}}<br>Duration (sec) <input type="number" step="any" name="duration" value="{{v.duration}}"><button>Save</button><button formaction="/admin/delete" onclick="return confirm('Delete करें?')">Delete</button></form></details>{% endfor %}</section>
+<section><h2>Categories</h2><form method="post" action="/admin/addcat">{{tok}}<input name="name" required placeholder="नई category"><button>जोड़ें</button></form>{% for c in cats %}<form method="post" action="/admin/delcat">{{tok}}<input type="hidden" name="id" value="{{c.id}}">{{c.name}} <button>Delete</button></form>{% endfor %}</section>
+{% if session.role=='owner' %}<section><h2>Website settings</h2><form method="post" action="/admin/settings">{{tok}}Website नाम<input name="site_name" value="{{s.site_name}}">Automatic description<textarea name="default_desc">{{s.default_desc}}</textarea>Reel की अधिकतम लंबाई (sec) <input type="number" name="reel_max" value="{{s.reel_max}}"><br>
+{% for k in ['primary','secondary','background','button','button_text','text'] %}<label>{{k}} <input type="color" name="{{k}}" value="{{s[k]}}"></label> {% endfor %}<br><button>Save</button></form><form method="post" action="/admin/alldesc">{{tok}}<button>सभी वीडियो पर automatic description लगाएँ</button></form></section>
+{% endif %}
+<section><h2>Users ({{users|length}})</h2><div class="scroll"><table><tr><th>User<th>IP<th>Device<th>Visits<th>Views<th>देखे वीडियो<th>आख़िरी बार (UTC)</tr>{% for u in users %}<tr><td>{{u.id[:6]}}<td>{{u.ip}}<td>{{u.device}}<td>{{u.visits}}<td>{{u.n}}<td>{{u.seen or ''}}<td>{{u.last}}</tr>{% endfor %}</table></div></section>
+{% if not session.kid %}<section><h2>Password ({{session.role}})</h2><form method="post" action="/admin/mypass">{{tok}}<input type="password" name="password" minlength="8" required placeholder="मेरा नया password"><button>बदलें</button></form>
+{% if session.role=='owner' %}<form method="post" action="/admin/adminpass">{{tok}}<input type="password" name="password" minlength="8" required placeholder="Admin का नया password"><button>Admin password set करें</button></form>{% endif %}</section>
+{% endif %}
+<script>function dur(u){const v=document.createElement('video');v.onloadedmetadata=()=>document.querySelector('[name=duration][type=hidden]').value=v.duration;v.src=u}</script>
+{% endif %}{% endblock %}
