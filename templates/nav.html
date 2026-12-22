@@ -1,0 +1,1 @@
+<nav class="side">{% for k,i,n in [('all','🏠','Home'),('reels','⚡','Shorts'),('trending','🔥','Trending'),('long','📺','लंबे वीडियो')] %}<a class="{{'on' if tab==k}}" href="/?tab={{k}}">{{i}} <span>{{n}}</span></a>{% endfor %}<a class="{{'on' if tab=='upload'}}" href="/upload">➕ <span>Upload</span></a></nav>
